@@ -1,0 +1,16 @@
+# Copy to $(CONFIG_DIR)/config.yaml and set store, source_folder, target_root and first_run.
+store: "Mailbox - Example"            # Outlook store display name
+source_folder: Inbox                  # "/"-separated path under the store root
+target_root: ""                       # where the rules' folder tree hangs; "" = store root
+first_run: now                        # backlog = sort existing mail, now = only new mail
+rules_file: /config/rules.yaml
+state_file: /data/state.json
+poll_interval_s: 30
+overlap_s: 60
+bridge_command:
+  - /mnt/c/Users/example/AppData/Local/email_sorter/bridge-venv/Scripts/python.exe
+  - -u
+  - -m
+  - email_sorter.bridge_server
+bridge_cwd: /mnt/c/Users/example/AppData/Local/email_sorter
+bridge_timeout_s: 10

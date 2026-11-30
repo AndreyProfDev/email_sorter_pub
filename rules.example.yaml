@@ -1,0 +1,12 @@
+# Rules, first match wins. A folder holds either subfolders or rules.
+Newsletters:
+  Tech:
+    - id: 1
+      from:
+        ends_with: ["@substack.com"]
+      subject:
+        not_contains: ["invoice"]
+Work:
+  - id: 2
+    from:
+      in: ["boss@example.com"]

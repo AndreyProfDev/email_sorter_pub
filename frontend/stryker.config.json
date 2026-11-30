@@ -1,0 +1,11 @@
+{
+  "testRunner": "vitest",
+  "coverageAnalysis": "perTest",
+  "mutate": ["src/core/**/*.ts"],
+  "ignorePatterns": ["dist", "coverage", "reports", ".stryker-tmp"],
+  "reporters": ["clear-text", "progress", "html"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "thresholds": { "high": 100, "low": 100, "break": 100 },
+  "tempDirName": ".stryker-tmp",
+  "concurrency": 2
+}

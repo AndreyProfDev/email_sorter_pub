@@ -1,0 +1,25 @@
+# Rules, first match wins.
+Newsletters:
+  Tech:
+    - id: 2
+      from:
+        ends_with: ["@substack.com"]  # trailing comment on a key
+      subject:
+        not_contains: ["invoice"]
+
+    # a comment between rules
+    - from:
+        in: ["boss@example.com"]
+      # a comment above a key
+      subject:
+        regex: ["^(?:re|fwd): this is a deliberately long regular expression that goes on well past column eighty and one hundred"]
+  Other:
+    - id: 5
+      to:
+        contains: ['single quoted']
+Work:
+  - subject:
+      starts_with: ["Report"]
+  - cc:
+      not_in: ["a@example.com"]
+# a comment at the end of the file

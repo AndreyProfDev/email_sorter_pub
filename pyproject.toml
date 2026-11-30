@@ -1,0 +1,178 @@
+[project]
+name = "email-sorter"
+version = "0.1.0"
+description = "Moves each new Outlook mail into the first folder whose YAML rule matches."
+requires-python = ">=3.12"
+dependencies = [
+    "jsonrpcclient>=4.2.1,<5",
+    "pydantic>=2.14",
+    "ruamel.yaml>=0.19.1",
+]
+
+[project.scripts]
+email-sorter = "email_sorter.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/email_sorter"]
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.39",
+    "mutmut==3.8.0",
+    # mutmut 3.8.0 reads `item._nodeid`, which pytest 9.2 dropped.
+    "pytest>=9.1,<9.2",
+    "pytest-cov>=6.0",
+    "ruff>=0.9",
+    "types-pywin32",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "F",      # pyflakes
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "I",      # isort
+    "UP",     # pyupgrade
+    "B",      # bugbear
+    "C4",     # comprehensions
+    "SIM",    # simplify
+    "TID",    # tidy imports
+    "RUF",    # ruff-specific
+    "C901",   # complexity
+    "PLR0915",  # too-many-statements — proxy for the ~100-line function limit
+    "PLR0912",  # too-many-branches
+    "PLC0415",  # import outside top-level — no imports inside a function body
+    "PLW0603",  # global statement — no rebinding module state from inside a function
+    "ANN",    # annotations
+    "D",      # docstrings
+    "PGH",    # bans blanket noqa / type: ignore
+    "G",      # logging call style
+    "LOG",    # logging call style
+    "PTH",    # pathlib over os.path
+    "RET",    # return-value consistency
+    "PT",     # pytest style
+    "A",      # shadowed builtins
+    "N",      # pep8-naming
+    "ERA",    # commented-out code
+    "FA",     # missing `from __future__ import annotations`
+    "T20",    # no print
+    "DTZ",    # naive datetime
+    "SLF",    # private member access
+    "ARG",    # unused arguments
+    "INP",    # implicit namespace package
+    "FBT",    # boolean positional argument
+    "S",      # bandit security
+    "TRY",    # exception construction
+    "EM",     # exception message construction
+]
+ignore = [
+    "D104",  # missing docstring in public package
+    "D107",  # missing docstring in __init__
+    "D203",  # incompatible with D211
+    "D213",  # incompatible with D212
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = [
+    "D", "ANN", "PLR2004",
+    "DTZ",  # fixed test timestamps have no real timezone to get wrong
+    "SLF",  # tests assert against internals fakes can't otherwise reach
+    "ARG",  # fake callables match a required signature, not every param used
+    "INP",  # namespace packages by design — consider_namespace_packages = true
+    "S101",  # assert is how pytest asserts
+    "S105",  # fake tokens/passwords are fixture values, not secrets
+    "S104",  # binding to all interfaces is the fixture under test, not real
+]
+"scripts/*" = [
+    "T201",   # standalone report scripts print by design
+    "INP001", # not a package
+    "S603",   # fixed argv, no shell, no untrusted input
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-statements = 40
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.basedpyright]
+pythonVersion = "3.12"
+include = ["src", "tests"]
+# Setting exclude replaces pyright's defaults (the first three), so they are restated;
+# then mutmut's working copy: one mutated function per mutant, not source.
+exclude = ["**/node_modules", "**/__pycache__", "**/.*", "mutants"]
+typeCheckingMode = "all"
+# JSON bodies are Any at the boundary by nature.
+reportAny = "none"
+# Fires on every list.append, etc.
+reportUnusedCallResult = "none"
+# Bans Any in annotations outright; boundary code needs it.
+reportExplicitAny = "none"
+# Conflicts with ruff's line-length wrapping of string literals.
+reportImplicitStringConcatenation = "none"
+# pydantic model fields are unannotated at the class body by design.
+reportUnannotatedClassAttribute = "none"
+
+[[tool.basedpyright.executionEnvironments]]
+# Tests import their fakes from tests/ by bare name, reach into `_private`
+# helpers and take fixtures they don't all use.
+root = "tests"
+reportImplicitRelativeImport = "none"
+reportPrivateUsage = "none"
+reportUnusedParameter = "none"
+
+# Measures src only: counting the tests (all at 100%) would inflate the total.
+[tool.coverage.run]
+branch = true
+source = ["src"]
+omit = [
+    "src/email_sorter/bridge_server/com.py",
+    "src/email_sorter/bridge_server/__main__.py",
+]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+# A console script's `__main__` guard only runs when the module is invoked as a
+# script, so no in-process test can reach it.
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+    'if __name__ == "__main__":',
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# pytest's default list plus mutmut's `mutants/`, which holds a copy of the tests.
+norecursedirs = ["*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}", "mutants"]
+addopts = "-q --import-mode=importlib"
+# Fakes in tests/ are imported by bare name.
+pythonpath = ["tests"]
+
+# `make mutation`. forkserver: each mutant forks from a collect-only process, so it
+# inherits no state the clean run left behind.
+[tool.mutmut]
+source_paths = ["src"]
+do_not_mutate = [
+    "src/email_sorter/bridge_server/com.py",
+    "src/email_sorter/bridge_server/__main__.py",
+]
+# The example config/rules files are read by tests relative to the repo root.
+also_copy = ["config.example.yaml", "rules.example.yaml"]
+pytest_add_cli_args_test_selection = ["tests"]
+pytest_add_cli_args = ["-p", "no:cacheprovider"]
+process_isolation = "forkserver"
+timeout_constant = 2.0
